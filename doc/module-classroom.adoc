@@ -13,5 +13,5 @@ _Services_
 |Bean references
 |* `f.e.e.EstablishmentServiceInterface` (in Establishment)
 |Events listened to
-|* `f.e.e.spi.event.EstablishmentDeletedEvent`
+|* `f.e.e.spi.event.EstablishmentDeletedEvent` (async) 
 |===

@@ -1,28 +1,39 @@
 @startuml
-set separator none
-title SpringModulithApplication
+title <size:24>SpringModulithApplication</size>
 
+set separator none
 top to bottom direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
 
 !include <C4/C4>
 !include <C4/C4_Context>
 !include <C4/C4_Component>
 
-Container_Boundary("SpringModulithApplication.SpringModulithApplication_boundary", "SpringModulithApplication", $tags="") {
-  Component(SpringModulithApplication.SpringModulithApplication.core, "core", $techn="Module", $descr="", $tags="", $link="")
-  Component(SpringModulithApplication.SpringModulithApplication.Student, "Student", $techn="Module", $descr="", $tags="", $link="")
-  Component(SpringModulithApplication.SpringModulithApplication.Establishment, "Establishment", $techn="Module", $descr="", $tags="", $link="")
-  Component(SpringModulithApplication.SpringModulithApplication.Classroom, "Classroom", $techn="Module", $descr="", $tags="", $link="")
+System_Boundary("SpringModulithApplication_boundary", "SpringModulithApplication", $tags="") {
+  Container_Boundary("SpringModulithApplication.SpringModulithApplication_boundary", "SpringModulithApplication", $tags="") {
+    Component(SpringModulithApplication.SpringModulithApplication.core, "core", $techn="Module", $descr="", $tags="", $link="")
+    Component(SpringModulithApplication.SpringModulithApplication.Establishment, "Establishment", $techn="Module", $descr="", $tags="", $link="")
+    Component(SpringModulithApplication.SpringModulithApplication.Classroom, "Classroom", $techn="Module", $descr="", $tags="", $link="")
+    Component(SpringModulithApplication.SpringModulithApplication.Student, "Student", $techn="Module", $descr="", $tags="", $link="")
+  }
+
 }
 
-Rel(SpringModulithApplication.SpringModulithApplication.Student, SpringModulithApplication.SpringModulithApplication.Establishment, "uses", $techn="", $tags="", $link="")
-Rel(SpringModulithApplication.SpringModulithApplication.Student, SpringModulithApplication.SpringModulithApplication.Classroom, "uses", $techn="", $tags="", $link="")
-Rel(SpringModulithApplication.SpringModulithApplication.Classroom, SpringModulithApplication.SpringModulithApplication.Establishment, "listens to", $techn="", $tags="", $link="")
-Rel(SpringModulithApplication.SpringModulithApplication.Classroom, SpringModulithApplication.SpringModulithApplication.core, "depends on", $techn="", $tags="", $link="")
 Rel(SpringModulithApplication.SpringModulithApplication.Classroom, SpringModulithApplication.SpringModulithApplication.Establishment, "uses", $techn="", $tags="", $link="")
 Rel(SpringModulithApplication.SpringModulithApplication.Establishment, SpringModulithApplication.SpringModulithApplication.core, "depends on", $techn="", $tags="", $link="")
 Rel(SpringModulithApplication.SpringModulithApplication.Student, SpringModulithApplication.SpringModulithApplication.Establishment, "listens to", $techn="", $tags="", $link="")
 Rel(SpringModulithApplication.SpringModulithApplication.Student, SpringModulithApplication.SpringModulithApplication.core, "depends on", $techn="", $tags="", $link="")
+Rel(SpringModulithApplication.SpringModulithApplication.Student, SpringModulithApplication.SpringModulithApplication.Establishment, "uses", $techn="", $tags="", $link="")
+Rel(SpringModulithApplication.SpringModulithApplication.Student, SpringModulithApplication.SpringModulithApplication.Classroom, "uses", $techn="", $tags="", $link="")
+Rel(SpringModulithApplication.SpringModulithApplication.Classroom, SpringModulithApplication.SpringModulithApplication.Establishment, "listens to", $techn="", $tags="", $link="")
+Rel(SpringModulithApplication.SpringModulithApplication.Classroom, SpringModulithApplication.SpringModulithApplication.core, "depends on", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)
+hide stereotypes
 @enduml

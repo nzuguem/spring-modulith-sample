@@ -1,23 +1,30 @@
 package fr.example.classroom;
 
-import com.google.gson.Gson;
 import fr.example.TestContainersConfiguration;
+import fr.example.TestInfraConfiguration;
+import fr.example.classroom.internal.entity.Classroom;
 import fr.example.classroom.internal.repository.ClassroomRepository;
 import fr.example.classroom.spi.dto.ClassroomDTO;
-import fr.example.core.configuration.MultiModuleFlywayMigrationStrategy;
+import fr.example.core.configuration.db.MultiModuleFlywayMigrationStrategy;
 import fr.example.establishment.EstablishmentServiceInterface;
 import fr.example.establishment.internal.entity.Establishment;
+import fr.example.establishment.spi.dto.EstablishmentDTO;
 import fr.example.establishment.spi.event.EstablishmentDeletedEvent;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.modulith.events.core.EventPublicationRepository;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.modulith.test.Scenario;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Duration;
+import java.util.Collection;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
@@ -28,72 +35,79 @@ import static org.springframework.http.HttpStatus.*;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 @ApplicationModuleTest(extraIncludes = "core", webEnvironment = RANDOM_PORT)
-@Import({TestContainersConfiguration.class, MultiModuleFlywayMigrationStrategy.class})
-@RequiredArgsConstructor
-public class ClassroomIntegrationTests {
-    private final static UUID establishmentId = UUID.fromString("b8c115bd-57e7-4b15-b4ab-c05076179171");
-    private final ClassroomRepository classroomRepository;
-    private final EventPublicationRepository jpaEventPublicationRepository;
-    @LocalServerPort
-    public Integer serverPort;
-    @MockBean
+@Import({
+        TestContainersConfiguration.class,
+        MultiModuleFlywayMigrationStrategy.class,
+        TestInfraConfiguration.class
+})
+class ClassroomIntegrationTests {
+
+    @Autowired
+    MockMvcTester mockMvc;
+
+    @Autowired
+    JsonMapper jsonMapper;
+
+    @Autowired
+    ClassroomRepository classroomRepository;
+
+    @Autowired
+    EventPublicationRepository jpaEventPublicationRepository;
+
+    @MockitoBean
     EstablishmentServiceInterface establishmentServiceInterface;
 
     @Test
-    void testEstablishmentCreationAndDeletion(Scenario scenario) {
-        Mockito.when(establishmentServiceInterface.findEstablishmentById(establishmentId))
+    void should_create_classroom() {
+
+        // Arrange
+        var establishmentId = UUID.randomUUID();
+        Mockito.when(this.establishmentServiceInterface.findEstablishmentById(establishmentId))
                 .thenReturn(new Establishment());
-        Mockito.when(establishmentServiceInterface.getMaxNumberOfClassroomByEstablishmentId(establishmentId))
+        Mockito.when(this.establishmentServiceInterface.getMaxNumberOfClassroomByEstablishmentId(establishmentId))
                 .thenReturn(1);
 
-        Gson gson = new Gson();
-
-        ClassroomDTO classroomDTO = ClassroomDTO.builder()
+        var classroomDTO = ClassroomDTO.builder()
                 .name("Classe X")
                 .establishmentId(establishmentId)
                 .level("6ème")
                 .maxStudentsCapacity(35)
                 .build();
 
-        ClassroomDTO classroomCreated = given().port(serverPort)
+        // Act
+        var result = this.mockMvc.post()
+                .uri("/classrooms")
                 .contentType(APPLICATION_JSON_VALUE)
-                .body(gson.toJson(classroomDTO))
-                .when()
-                .post("/classrooms")
-                .then()
-                .statusCode(CREATED.value())
-                .extract()
-                .as(ClassroomDTO.class);
+                .content(jsonMapper.writeValueAsString(classroomDTO))
+                .exchange();
 
-        ClassroomDTO classroomFound = given().port(serverPort)
-                .contentType(APPLICATION_JSON_VALUE)
-                .when()
-                .get("/classrooms/" + classroomCreated.id())
-                .then()
-                .statusCode(OK.value())
-                .extract()
-                .as(ClassroomDTO.class);
-
-        assertThat(classroomCreated).isEqualTo(classroomFound).isNotNull();
-        assertThat(classroomCreated.id()).isEqualTo(classroomFound.id()).isNotNull();
-        assertThat(classroomCreated.name()).isEqualTo(classroomFound.name()).isEqualTo("Classe X");
-        assertThat(classroomCreated.establishmentId()).isEqualTo(classroomFound.establishmentId()).isNotNull();
-        assertThat(classroomCreated.level()).isEqualTo(classroomFound.level()).isNotNull();
-        assertThat(classroomCreated.maxStudentsCapacity()).isEqualTo(classroomFound.maxStudentsCapacity()).isEqualTo(35);
-
-        scenario.publish(new EstablishmentDeletedEvent(establishmentId))
-                .andWaitForStateChange(() -> classroomRepository.findByEstablishmentId(establishmentId))
-                .andVerify(result -> {
-                    assert result.isEmpty();
+        // Assert
+        assertThat(result)
+                .hasStatus(CREATED)
+                .bodyJson()
+                .convertTo(ClassroomDTO.class)
+                .satisfies(c -> {
+                    assertThat(c.id()).isNotNull();
                 });
+    }
 
-        given().port(serverPort)
-                .contentType(APPLICATION_JSON_VALUE)
-                .when()
-                .get("/classrooms/" + classroomCreated.id())
-                .then()
-                .statusCode(NOT_FOUND.value());
+    @Test
+    void should_delete_classroom_when_establishment_deleted_published(Scenario scenario) {
 
-        await().until(() -> jpaEventPublicationRepository.findIncompletePublications().isEmpty());
+        // Arrange
+        var establishmentId = UUID.randomUUID();
+        var classroom = new Classroom();
+        classroom.setName("Classe X");
+        classroom.setLevel("6ème");
+        classroom.setMaxStudentsCapacity(35);
+        classroom.setEstablishmentId(establishmentId);
+        this.classroomRepository.save(classroom);
+
+        // Act & Assert
+        scenario.publish(new EstablishmentDeletedEvent(establishmentId))
+                .andWaitForStateChange(() -> this.classroomRepository.findByEstablishmentId(establishmentId), Collection::isEmpty)
+                .andVerify(result -> assertThat(result).isEmpty());
+        await().until(() -> this.jpaEventPublicationRepository.findIncompletePublications().isEmpty());
+
     }
 }

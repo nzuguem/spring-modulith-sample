@@ -15,9 +15,10 @@ public class ModularityTests {
 
     @Test
     void writeDocumentationSnippets() {
-        new Documenter(modules, "doc")
+        new Documenter(modules, Documenter.Options.defaults().withOutputFolder("doc"))
                 .writeModuleCanvases()
                 .writeModulesAsPlantUml()
-                .writeIndividualModulesAsPlantUml();
+                .writeIndividualModulesAsPlantUml()
+                .writeAggregatingDocument();
     }
 }

@@ -1,0 +1,19 @@
+== SpringModulithApplication
+plantuml::components.puml[,,format=svg]
+
+== core
+plantuml::module-core.puml[,,format=svg]
+include::module-core.adoc[]
+
+== Establishment
+plantuml::module-establishment.puml[,,format=svg]
+include::module-establishment.adoc[]
+
+== Classroom
+plantuml::module-classroom.puml[,,format=svg]
+include::module-classroom.adoc[]
+
+== Student
+plantuml::module-student.puml[,,format=svg]
+include::module-student.adoc[]
+

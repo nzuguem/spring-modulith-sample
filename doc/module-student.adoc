@@ -14,5 +14,5 @@ _Services_
 |* `f.e.e.EstablishmentServiceInterface` (in Establishment)
 * `f.e.c.ClassroomServiceInterface` (in Classroom)
 |Events listened to
-|* `f.e.e.spi.event.EstablishmentDeletedEvent`
+|* `f.e.e.spi.event.EstablishmentDeletedEvent` (async) 
 |===
