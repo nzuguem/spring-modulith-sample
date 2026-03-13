@@ -19,12 +19,12 @@ class EventPublications {
     @Scheduled(fixedRate = 60_000, initialDelay = 1_000)
     void reSubmitIncompleteEventsOlderThan60s() {
         log.info("Resubmit incomplete publications");
-        incompleteEventPublications.resubmitIncompletePublicationsOlderThan(ofSeconds(60));
+        this.incompleteEventPublications.resubmitIncompletePublicationsOlderThan(ofSeconds(60));
     }
 
     @Scheduled(fixedRate = 60_000, initialDelay = 1_000)
     void listCompleteEvents() {
-        int numberOfPublications = completedEventPublications.findAll().size();
+        int numberOfPublications = this.completedEventPublications.findAll().size();
         log.info("List of {} complete publications", numberOfPublications);
         completedEventPublications.findAll().forEach(event -> {
             log.info("Event Id={}", event.getIdentifier());
